@@ -9,6 +9,8 @@ Use the public `/v1/messages` API only. Do not use dashboard BFF routes or autom
 
 ## Docs
 
+- Product MCP walkthrough for bringing an existing Salvy number: https://tyxter.com/docs/build-with-ai#bring-an-existing-phone-number-through-product-mcp
+
 - Quickstart: https://tyxter.com/docs/quickstart
 - Sandbox: https://tyxter.com/docs/sandbox
 - Messages API: https://tyxter.com/docs/api-reference/messages
