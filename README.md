@@ -1,4 +1,4 @@
-# Tyxter Messaging for ChatGPT, Codex and Claude Code
+# Tyxter for Claude, ChatGPT and Codex
 
 Eight shared skills for the Tyxter Messaging API, Tyxter's WhatsApp Business messaging API.
 The OpenAI directory build and Claude connect through OAuth at `https://api.tyxter.com/mcp`.
@@ -93,12 +93,15 @@ claude --plugin-dir .
 
 ## Connect Claude to your account
 
-In Claude Code, open `/mcp`, select the Tyxter server and authenticate. In chat or Cowork,
-open **Connectors** on the plugin page. For a custom connector use
-`https://api.tyxter.com/mcp`. Sign in to Tyxter, choose a project, review the environment
-and approve the displayed permissions. Sandbox is suggested. Select production explicitly
-only when you need it. Ask Claude to run `get_account_context` and check the organization,
-project, environment and scopes before acting. Reconnect to choose a different target.
+In Claude chat or Cowork, open the plugin and select **Connect** next to **Tyxter**.
+In Claude Code, open `/mcp` and select **Tyxter**. If you add a custom connector manually,
+name it **Tyxter** and use `https://api.tyxter.com/mcp`. An existing connection may keep
+the old label `tyxter-messaging`. It still works. Avoid adding a second connection to the same URL.
+
+Sign in to Tyxter, choose a project and review the environment and permissions. When the
+Sandbox notice says **Checks only**, reads use production data and supported writes are
+simulated. Feedback is real. In that mode, `get_account_context` reports Production.
+Check the organization, project and scopes before acting. Reconnect to change targets.
 
 ### Upgrading from 0.2
 
