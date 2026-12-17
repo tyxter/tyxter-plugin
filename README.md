@@ -1,10 +1,10 @@
 # Tyxter Messaging plugin for Codex and Claude Code
 
 Eight shared skills for the Tyxter Messaging API, Tyxter's WhatsApp Business messaging API.
-Claude Code connects to your account through the plugin's MCP prompts; Codex uses a separate
-native MCP registration with your own URL and an API key from your environment.
+Claude connects through OAuth at `https://api.tyxter.com/mcp`. Codex uses a separate native
+MCP registration with a project URL and an API key from your environment.
 
-The plugin is beta, version `0.2.1`. Its canonical repository is
+The plugin is beta, version `0.3.0`. Its canonical repository is
 [tyxter/tyxter-plugin](https://github.com/tyxter/tyxter-plugin).
 Both host manifests describe the same release and skill tree: `.claude-plugin/plugin.json`
 and `.codex-plugin/plugin.json`. The catalogs `.claude-plugin/marketplace.json` and
@@ -79,28 +79,29 @@ flag:
 claude --plugin-dir .
 ```
 
-## Claude Code configuration
+## Connect Claude to your account
 
-`.claude-plugin/plugin.json` declares two account MCP options:
+In Claude Code, open `/mcp`, select the Tyxter server and authenticate. In chat or Cowork,
+open **Connectors** on the plugin page. For a custom connector use
+`https://api.tyxter.com/mcp`. Sign in to Tyxter, choose a project, review the environment
+and approve the displayed permissions. Sandbox is suggested. Select production explicitly
+only when you need it. Ask Claude to run `get_account_context` and check the organization,
+project, environment and scopes before acting. Reconnect to choose a different target.
 
-- **Tyxter MCP URL** (`TYXTER_MCP_URL`): your Tyxter MCP server URL, shaped
-  `https://api.tyxter.com/mcp/p/<project>/<environment>`. Copy it from the Tyxter dashboard
-  Connections page, MCP tab.
-- **Tyxter API key** (`TYXTER_API_KEY`): sent as a bearer token to that URL. Use a key whose
-  prefix matches the URL's environment. The value is declared `sensitive`.
+### Upgrading from 0.2
 
-`.mcp.json` uses those two values, and only those values, to configure the `tyxter-messaging`
-MCP server. It contains no URL or key of its own.
+The plugin no longer reads the old URL and API key prompts. Authenticate the new connector
+with OAuth. If you already registered a custom Tyxter connector, use just one connection for
+the same target to avoid duplicate tools. To keep a connection pinned, use the URL from
+**Connections → MCP** as a separate server, for example
+`https://api.tyxter.com/mcp/p/<project>/sandbox`. Pinned URLs still accept OAuth or matching
+API keys. Existing keys remain valid until revoked. Leave the connector disconnected if you
+only need the skills.
 
-For a skills-only install, leave those MCP options unset. With Claude Code 2.1.312,
-`claude plugin install tyxter@tyxter` succeeds and enables the plugin without either value;
-it reports the two missing options, and all eight skills appear in the host's command catalog.
-Configure them later with `/plugin configure tyxter@tyxter`
-when you want the account MCP connection. The API skills still require their own shell
-variables as described below. Installation does not establish an authenticated MCP connection.
+## API credentials for skills
 
-The skills do not read those two values. They use the environment variables listed in each
-`SKILL.md`. `send-sandbox-message`, `create-template`, `debug-failed-delivery`,
+The OAuth connection only covers MCP tools. Skills that call REST directly use the environment
+variables listed in each `SKILL.md`. `send-sandbox-message`, `create-template`, `debug-failed-delivery`,
 `inspect-billing-usage` and `integrate-tyxter-messaging` call the API at `TYXTER_API_BASE_URL`
 with `TYXTER_API_KEY` or `TYXTER_SANDBOX_API_KEY`; set them in the shell that launches Claude Code
 or Codex. When `TYXTER_API_BASE_URL` is unset, these skills use `https://api.tyxter.com`.
@@ -115,17 +116,7 @@ stack's sandbox key. `inspect-billing-usage` also requires `TYXTER_USAGE_FROM` a
 script's template becomes.
 
 Start with a sandbox key: `send-sandbox-message`, `create-template`, `test-sandbox-webhooks` and
-`integrate-tyxter-messaging` expect one. Keep keys in your environment or in the configuration
-prompt. Do not paste them into the chat.
-
-## claude.ai and Cowork
-
-The plugin is not listed in Anthropic's plugin directory yet. claude.ai ignores an MCP server
-whose URL comes from user configuration, and Cowork ignores one whose configuration value has no
-default, which is the case for `TYXTER_MCP_URL`. To reach the Tyxter MCP server from claude.ai
-or Cowork, add your MCP URL (`https://api.tyxter.com/mcp/p/<project>/<environment>`) as a custom
-connector. claude.ai connects to it over OAuth instead of an API key. See
-https://tyxter.com/docs/build-with-ai.
+`integrate-tyxter-messaging` expect one. Keep keys in your environment. Do not paste them into the chat.
 
 ## What data the plugin sends
 
@@ -134,8 +125,8 @@ make the host call the Tyxter API you configure (`TYXTER_API_BASE_URL` for the c
 skills, `TYXTER_API_URL` for the CLI container; the hosted API is `https://api.tyxter.com`) with
 your API key, sending what you ask it to send, such as recipient numbers and message and template
 content, to the Tyxter account that key belongs to, or to a local Tyxter stack when the base URL
-points there. Claude's MCP entry uses the API key you enter as a bearer token for the URL you
-enter; Codex's native MCP registration reads the bearer key from `TYXTER_API_KEY` at runtime.
+points there. Claude sends tool requests with an OAuth token scoped to the project and environment
+you approved. Codex's native MCP registration reads the bearer key from `TYXTER_API_KEY` at runtime.
 
 A few skills also reach other places:
 
@@ -189,6 +180,9 @@ separate checks.
 
 ## Releases
 
+Before merging this OAuth migration, verify that the public API serves the product MCP at
+`/mcp` and a fresh Claude connection completes consent and reads account context.
+
 Pushes to `main` and pull requests validate the manifests and run the release and helper tests.
 A pushed `v*` tag runs the same validation, then creates a GitHub release with generated notes.
 The tag must exactly match `v<version>` in both host manifests. Plain `X.Y.Z` versions become
@@ -206,8 +200,8 @@ python3 skills/test-sandbox-webhooks/scripts/write_listener_compose.test.py
 Commit and push the reviewed changes, then create and push the matching version tag:
 
 ```bash
-git tag v0.2.1
-git push origin v0.2.1
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
 GitHub provides source archives for the tagged revision, containing both host manifests and
