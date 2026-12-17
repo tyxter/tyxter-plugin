@@ -21,5 +21,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: node .github/release-metadata.mjs
-      - run: node --test .github/release.test.mjs
+      - run: node --test .github/release.test.mjs openai/tests/*.test.mjs
       - run: python3 skills/test-sandbox-webhooks/scripts/write_listener_compose.test.py
+      - run: python3 openai/build.py
+      - run: python3 openai/build.py --private

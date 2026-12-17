@@ -43,6 +43,8 @@ export async function seed(project, key, request = fetch, pause = wait) {
   const id = ready.sender?.default_sender_id;
   requireCondition(id && ready.sender.status === 'active' && ready.capabilities?.simulate_inbound
     && ready.capabilities?.send_outbound_messages, 'Need an active sandbox sender, inbound simulation and sending.');
+  requireCondition(ready.api_key?.scopes?.includes('messages:read'),
+    'The sandbox key needs messages:read to verify the failed delivery.');
   const readTemplates = async () => (await api('/templates?limit=5')).data;
   const matches = row => row.name === template && row.language === 'en_US';
   let draft = (await readTemplates()).find(matches);
@@ -54,9 +56,31 @@ export async function seed(project, key, request = fetch, pause = wait) {
   }
   requireCondition(draft?.environment === 'sandbox' && matches(draft) && draft.id,
     'Could not verify the sandbox template.');
-  const readFailure = async () => (await api('/messages?direction=outbound&status=failed&limit=1')).data[0];
-  const failed = await readFailure();
-  let messageId = failed?.metadata?.review_fixture === 'openai-v1' ? failed.id : null;
+
+  async function latestFailedWhatsApp() {
+    const query = new URLSearchParams({ direction: 'outbound', status: 'failed' });
+    const seen = new Set();
+    while (true) {
+      const page = await api('/messages?' + query);
+      const match = page.data.find(row => row.channel === 'whatsapp');
+      if (match || !page.has_more) return match;
+      requireCondition(page.next_cursor && !seen.has(page.next_cursor), 'Cannot page through failed messages.');
+      seen.add(page.next_cursor);
+      query.set('starting_after', page.next_cursor);
+    }
+  }
+
+  async function readMessage(messageId) {
+    const detail = await api('/messages/' + encodeURIComponent(messageId));
+    requireCondition(detail.id === messageId && detail.environment === 'sandbox' && detail.channel === 'whatsapp',
+      'Unexpected message or target.');
+    return detail;
+  }
+
+  // The list returns null metadata. Only the matching message's detail identifies a prior fixture.
+  const failed = await latestFailedWhatsApp();
+  const previous = failed && await readMessage(failed.id);
+  let messageId = previous?.metadata?.review_fixture === 'openai-v1' ? previous.id : null;
   if (!messageId) {
     const inbound = await api('/sandbox/inbound-messages', {
       channel: 'whatsapp', from: number, to: id,
@@ -73,13 +97,12 @@ export async function seed(project, key, request = fetch, pause = wait) {
     messageId = sent.id;
   }
   for (let attempt = 0; attempt < 16; attempt++) {
-    const detail = await api('/messages/' + encodeURIComponent(messageId));
-    requireCondition(detail.id === messageId && detail.environment === 'sandbox', 'Unexpected message or target.');
+    const detail = attempt === 0 && previous?.id === messageId ? previous : await readMessage(messageId);
     if (detail.status === 'failed') {
       requireCondition(detail.trace_id && detail.events?.length &&
         (detail.error_code === 'meta_business_account_locked' || String(detail.provider_error?.code) === '131031'),
         'The failure did not match the review case. Inspect the trace in the test project.');
-      requireCondition((await readFailure())?.id === messageId && (await readTemplates()).some(matches),
+      requireCondition((await latestFailedWhatsApp())?.id === messageId && (await readTemplates()).some(matches),
         'Review data was displaced. Use a dedicated, quiet sandbox.');
       return { environment: 'sandbox', template: draft.name, status: draft.status,
         message_id: detail.id, trace_id: detail.trace_id, delivery: detail.status };

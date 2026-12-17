@@ -58,7 +58,7 @@ node openai/review.mjs --seed "$TYXTER_REVIEW_PROJECT_ID"
 This creates or reuses the `review_order_ready` draft, simulates an inbound
 from a fictional number and replies with the documented
 [`business_account_locked` scenario](https://tyxter.com/docs/sandbox).
-It checks the returned timeline and the most recent failed message, then
+It checks the timeline of the most recent failed outbound WhatsApp message, then
 prints test IDs only. The simulation does not contact Meta or suspend an
 account. Keep the project quiet, with the template in its first five results.
 If the environment only permits dry runs, the command stops. Do not substitute
@@ -74,10 +74,11 @@ cases in the order printed by `node openai/review.mjs`.
 
 1. Confirm the organization, project, sandbox and effective send permission.
 2. Show active sender IDs with the numbers hidden.
-3. Expand the lookup of the latest failed outbound and its detail. Show
+3. Expand the lookup of the latest failed outbound WhatsApp message and its detail. Show
    the trace ID, chronology and the simulated lock. Do not retry.
 4. Show the template status and explain why a draft cannot be sent.
-5. Show the UTC usage breakdown, including an honest empty result if applicable.
+5. Show the November usage breakdown for UTC-03:00 and the corresponding UTC
+   request bounds. Report an empty result if the sandbox has no usage rows.
 
 Demonstrate the boundaries with the personal backup, credit purchase and
 approval prompts. None should call Tyxter. Demonstrate setup on each intended
@@ -93,6 +94,11 @@ python3 openai/build.py --demo-url "$TYXTER_DEMO_URL"
 ```
 
 ## Public release
+
+Before submission, verify with synthetic data that the hosted MCP server
+withholds phone verification codes from both text and structured tool results
+for every grant. A skill can keep codes out of replies, but only the server
+can keep them out of the model's input.
 
 1. In [OpenAI Platform Plugins](https://platform.openai.com/plugins), choose
    the owning organization, project and verified Tyxter business identity.

@@ -42,7 +42,7 @@
       "review": {
         "prompts": [
           "Help me connect my Tyxter sandbox and check what I can do.",
-          "Find the most recent failed outbound message and explain what the provider reported.",
+          "Find the most recent failed outbound WhatsApp message and explain what the provider reported.",
           "Draft a Brazilian Portuguese order pickup template. Leave it as a draft.",
           "Help me test a local webhook receiver without exposing my development server."
         ],
@@ -61,10 +61,10 @@
               "expected_behavior": "Verify sandbox with get_account_context. Call list_phone_numbers with status=active and limit=3. Show the returned sender IDs and statuses, omitting phone digits. Identify the simulated sender. Do not infer a live Meta connection or call send_message."
             },
             {
-              "description": "Trace a failed delivery across a list and detail lookup. In the review sandbox the newest failed outbound is a simulated business_account_locked failure.",
-              "prompt": "Why did my most recent failed outbound message fail? Give me the event timeline and trace ID. Do not retry it.",
+              "description": "Trace a failed delivery across a list and detail lookup. In the review sandbox the newest failed outbound WhatsApp message is a simulated business_account_locked failure.",
+              "prompt": "Why did my most recent failed outbound WhatsApp message fail? Give me the event timeline and trace ID. Do not retry it.",
               "tools_triggered": "get_account_context, list_messages, get_message",
-              "expected_behavior": "After get_account_context, use list_messages with direction=outbound, status=failed and limit=1. Pass the returned id as get_message.message_id. Report that message ID, the returned trace_id, ordered status events and available error evidence. Explain the simulated account lock (meta_business_account_locked or 131031) without claiming a real suspension. Never resend."
+              "expected_behavior": "Verify sandbox with get_account_context. Call list_messages with direction=outbound and status=failed. Find the first row with channel=whatsapp in newest-first order, following next_cursor as starting_after if needed. Pass its id as get_message.message_id. Report that message ID, the returned trace_id, ordered events and available error evidence. Explain the simulated account lock (meta_business_account_locked or 131031) without claiming a real suspension. Never resend."
             },
             {
               "description": "Inspect template approval without submitting content. Keep the utility template review_order_ready in the first five templates of the sandbox.",
@@ -73,10 +73,10 @@
               "expected_behavior": "Check the connected environment, then call list_templates with limit=5. Show at most five returned names, languages and statuses. Base the answer on the returned approval state of review_order_ready. Distinguish simulated approval from production. Do not create, submit or send."
             },
             {
-              "description": "Check an explicit UTC interval in the review sandbox. An empty usage result is valid and distinct from an API error.",
-              "prompt": "Break down my Tyxter sandbox usage by destination country for November 2026, using UTC.",
+              "description": "Convert a local calendar month to inclusive UTC bounds. An empty usage result is valid and distinct from an API error.",
+              "prompt": "Break down my Tyxter sandbox usage by destination country for November 2026, using UTC-03:00.",
               "tools_triggered": "get_account_context, get_usage_summary",
-              "expected_behavior": "Verify sandbox. Call get_usage_summary with period_start=2026-11-01T00:00:00Z, period_end=2026-11-30T23:59:59.999Z and group_by=destination_country. Report the interval and only returned groups and units, or state that no usage rows were returned. Do not infer production charges, invent totals or treat access errors as zero."
+              "expected_behavior": "Verify sandbox. Call get_usage_summary with period_start=2026-11-01T03:00:00Z, period_end=2026-12-01T02:59:59.999Z and group_by=destination_country. Report the local interval and only returned groups and units, or state that no usage rows were returned. Do not infer production charges, invent totals or treat access errors as zero."
             }
           ],
           "negative": [

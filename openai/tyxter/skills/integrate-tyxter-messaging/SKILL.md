@@ -10,27 +10,37 @@ Start from the user's stack. A request for guidance needs no account access or w
 ## First sandbox reply
 
 1. Inspect the owning package, framework, runtime, configuration and test conventions. Use its package manager to install `tyxter` when implementation is requested. Put blank variable names in example files. The operator loads `TYXTER_API_KEY` from an ignored local secret store for the intended sandbox. Use the normal Tyxter API host. Never print the secret.
-2. Check `tyxter.sandbox.quickstart()`. Require `environment.kind === "sandbox"`, the expected project ID, an active `sender.default_sender_id`, and both `capabilities.simulate_inbound` and `capabilities.send_outbound_messages`. Stop on a missing sender, scope denial or forced dry run. Keep tests separate from production.
+2. Check `client.sandbox.quickstart()` before writing. Require `environment.kind === "sandbox"`, the expected `environment.project_id`, an active `sender.default_sender_id`, and both `capabilities.simulate_inbound` and `capabilities.send_outbound_messages`. Check that `api_key.scopes` includes `messages:read` for the status lookup. Stop if any check fails or the key only permits dry runs. Never switch to production.
 3. For an authorized simulation, open the 24-hour window with a synthetic inbound from an agreed test number. Reply to the same number. Give every logical write its own persisted idempotency key. The following SDK example assumes a checked quickstart result and retry-stable keys.
 
 ```ts
-import { Tyxter } from 'tyxter';
+import { Tyxter, TyxterApiError } from 'tyxter';
 
-async function simulateReply(client: Tyxter, sender: string, testNumber: string,
+async function simulateReply(client: Tyxter<boolean>, sender: string, testNumber: string,
                              inboundKey: string, replyKey: string) {
-  await client.sandbox.inboundMessages.create({
+  const inbound = await client.sandbox.inboundMessages.create({
     channel: 'whatsapp', from: testNumber, to: sender,
     type: 'text', text: { body: 'Is my order ready?' }
   }, { idempotencyKey: inboundKey });
+  if ('dry_run' in inbound) return inbound;
+
   const result = await client.whatsapp.sendText({
     from: sender, to: testNumber, body: 'Your test order is ready.'
   }, { idempotencyKey: replyKey });
-  const detail = await client.messages.retrieve(result.id);
-  return { id: result.id, trace: result.trace_id, status: detail.status };
+  if ('dry_run' in result) return result;
+
+  const receipt = { id: result.id, trace: result.trace_id, initialStatus: result.status };
+  try {
+    const detail = await client.messages.retrieve(result.id);
+    return { ...receipt, status: detail.status };
+  } catch (error) {
+    const lookupError = error instanceof TyxterApiError ? error.code : 'lookup_failed';
+    return { ...receipt, status: null, lookupError };
+  }
 }
 ```
 
-Record acceptance separately from the latest observable status. If the response is a preview, report that nothing was sent. For failure, use the stable `TyxterApiError.code` and safe trace evidence. Resolve an ambiguous outcome before retrying the same payload with its original key.
+Construct the sandbox client with `new Tyxter<boolean>({ apiKey })` so the SDK types both possible write results. A preview identifies which operation was simulated. No reply was sent. If only the lookup failed, retain the receipt and retry only the read. For a write failure, report the stable `TyxterApiError.code` and safe trace evidence. Resolve an ambiguous outcome before retrying the same payload with its original key.
 
 ## Receive and test events
 
