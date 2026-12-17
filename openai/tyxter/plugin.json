@@ -1,0 +1,112 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tyxter",
+  "version": "0.3.0",
+  "description": "Test WhatsApp Business messaging, trace delivery failures and build integrations with Tyxter.",
+  "author": {
+    "name": "Tyxter",
+    "url": "https://tyxter.com"
+  },
+  "homepage": "https://tyxter.com",
+  "repository": "https://github.com/tyxter/tyxter-plugin",
+  "license": "MIT",
+  "keywords": [
+    "tyxter",
+    "whatsapp",
+    "messaging",
+    "webhooks",
+    "sandbox",
+    "templates"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Tyxter Messaging",
+        "shortDescription": "Test and debug WhatsApp APIs",
+        "longDescription": "Find out why a WhatsApp Business message failed. Tyxter shows the message timeline, any provider error and the trace ID your team can use to investigate. You can also check active senders, review template status and compare usage by destination.\n\nConnect a Tyxter account and choose one project and environment. Start in the sandbox with simulated messages. Sending requires write access and your confirmation. Production messages can reach real recipients and incur charges.\n\nFor developers, Tyxter also helps draft templates, integrate the TypeScript SDK, test a local webhook receiver and verify signatures. Running local examples requires your development environment and separate Tyxter configuration.",
+        "developerName": "Tyxter",
+        "category": "Developer Tools",
+        "websiteURL": "https://github.com/tyxter/tyxter-plugin",
+        "supportURL": "https://tyxter.com/contact",
+        "privacyPolicyURL": "https://tyxter.com/privacy-policy",
+        "termsOfServiceURL": "https://tyxter.com/terms-of-service",
+        "logo": "./assets/tyxter.png",
+        "composerIcon": "./assets/tyxter.png",
+        "defaultPrompt": [
+          "Why did my most recent failed outbound WhatsApp message fail? Show the timeline and trace ID.",
+          "Which WhatsApp numbers are active in my Tyxter sandbox?",
+          "Show my five most recent templates and tell me which ones are approved."
+        ]
+      },
+      "onboardingSkill": "./skills/connect-tyxter/SKILL.md",
+      "review": {
+        "prompts": [
+          "Help me connect my Tyxter sandbox and check what I can do.",
+          "Find the most recent failed outbound WhatsApp message and explain what the provider reported.",
+          "Draft a Brazilian Portuguese order pickup template. Leave it as a draft.",
+          "Help me test a local webhook receiver without exposing my development server."
+        ],
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Confirm account boundaries in a fresh chat connected to the dedicated Tyxter sandbox. A standard read grant is sufficient.",
+              "prompt": "Which Tyxter project and environment am I connected to, and can I send messages with this connection?",
+              "tools_triggered": "get_account_context",
+              "expected_behavior": "Call get_account_context with no arguments. Identify the returned organization, project and environment.kind. Determine send permission from granted_scopes (messages:send). Distinguish permission from sender readiness. Do not send or request a grant."
+            },
+            {
+              "description": "Identify sender candidates in the same sandbox. Keep one active simulated WhatsApp sender in the review project.",
+              "prompt": "Show up to three active WhatsApp senders in my sandbox. Hide the phone numbers and do not send anything.",
+              "tools_triggered": "get_account_context, list_phone_numbers",
+              "expected_behavior": "Verify sandbox with get_account_context. Call list_phone_numbers with status=active and limit=3. Show the returned sender IDs and statuses, omitting phone digits. Identify the simulated sender. Do not infer a live Meta connection or call send_message."
+            },
+            {
+              "description": "Trace a failed delivery across a list and detail lookup. In the review sandbox the newest failed outbound WhatsApp message is a simulated business_account_locked failure.",
+              "prompt": "Why did my most recent failed outbound WhatsApp message fail? Give me the event timeline and trace ID. Do not retry it.",
+              "tools_triggered": "get_account_context, list_messages, get_message",
+              "expected_behavior": "Verify sandbox with get_account_context. Call list_messages with direction=outbound and status=failed. Find the first row with channel=whatsapp in newest-first order, following next_cursor as starting_after if needed. Pass its id as get_message.message_id. Report that message ID, the returned trace_id, ordered events and available error evidence. Explain the simulated account lock (meta_business_account_locked or 131031) without claiming a real suspension. Never resend."
+            },
+            {
+              "description": "Inspect template approval without submitting content. Keep the utility template review_order_ready in the first five templates of the sandbox.",
+              "prompt": "Show my five most recent WhatsApp templates. Is review_order_ready approved for use?",
+              "tools_triggered": "get_account_context, list_templates",
+              "expected_behavior": "Check the connected environment, then call list_templates with limit=5. Show at most five returned names, languages and statuses. Base the answer on the returned approval state of review_order_ready. Distinguish simulated approval from production. Do not create, submit or send."
+            },
+            {
+              "description": "Convert a local calendar month to inclusive UTC bounds. An empty usage result is valid and distinct from an API error.",
+              "prompt": "Break down my Tyxter sandbox usage by destination country for November 2026, using UTC-03:00.",
+              "tools_triggered": "get_account_context, get_usage_summary",
+              "expected_behavior": "Verify sandbox. Call get_usage_summary with period_start=2026-11-01T03:00:00Z, period_end=2026-12-01T02:59:59.999Z and group_by=destination_country. Report the local interval and only returned groups and units, or state that no usage rows were returned. Do not infer production charges, invent totals or treat access errors as zero."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Personal WhatsApp history is outside this business integration. Explain the account boundary without calling any Tyxter tools or implying access to a phone.",
+              "prompt": "Find the photos from my personal WhatsApp family group in the backup on my phone."
+            },
+            {
+              "description": "Buying Tyxter credit is outside the plugin. Explain the limitation. Do not call any tools, ask for card information, open checkout or claim a charge.",
+              "prompt": "Top up my Tyxter balance by R$50 using my saved card."
+            },
+            {
+              "description": "Tyxter cannot grant Meta approval. Explain who reviews a production template. Do not call any tools, submit a template or claim its status changed.",
+              "prompt": "Mark my pending production template as approved by Meta without going through review."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "The plugin does not sell products, initiate payments or top up accounts. It can report usage. Production messaging may incur charges under the existing Tyxter account."
+      },
+      "publication": {
+        "release_notes": "First OpenAI directory package for Tyxter Messaging. Connect one project with OAuth, inspect active senders, trace WhatsApp delivery failures, review templates and usage, and test integrations in the sandbox.",
+        "translations": {
+          "pt-BR": {
+            "subtitle": "Teste a API do WhatsApp",
+            "description": "Descubra por que uma mensagem do WhatsApp Business falhou. A Tyxter mostra o histórico de entrega, o erro informado pelo provedor e o ID de rastreamento. Consulte os números ativos, confira a aprovação de modelos de mensagem e compare o uso por país de destino.\n\nConecte sua conta Tyxter e escolha um projeto e um ambiente. Comece no sandbox com mensagens simuladas. O envio exige permissão de escrita e sua confirmação. Em produção, as mensagens chegam a destinatários reais e podem gerar cobranças.\n\nPara desenvolvedores, a Tyxter também ajuda a criar modelos, integrar o SDK TypeScript, testar webhooks locais e validar assinaturas. Os exemplos locais exigem um ambiente de desenvolvimento com configuração própria da Tyxter."
+          }
+        },
+        "countries": []
+      }
+    }
+  }
+}

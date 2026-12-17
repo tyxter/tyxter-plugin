@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "tyxter-messaging": {
+      "type": "streamable-http",
+      "url": "https://api.tyxter.com/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://api.tyxter.com/oauth/authorize",
+            "tokenUrl": "https://api.tyxter.com/oauth/token",
+            "registrationUrl": "https://api.tyxter.com/oauth/register",
+            "client": { "mode": "dcr" },
+            "defaultScopes": ["mcp:read"]
+          }
+        }
+      }
+    }
+  }
+}

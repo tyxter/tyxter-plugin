@@ -1,8 +1,9 @@
-# Tyxter Messaging plugin for Codex and Claude Code
+# Tyxter Messaging for ChatGPT, Codex and Claude Code
 
 Eight shared skills for the Tyxter Messaging API, Tyxter's WhatsApp Business messaging API.
-Claude connects through OAuth at `https://api.tyxter.com/mcp`. Codex uses a separate native
-MCP registration with a project URL and an API key from your environment.
+The OpenAI directory build and Claude connect through OAuth at `https://api.tyxter.com/mcp`.
+The GitHub marketplace install for Codex uses a separate native MCP registration with a
+project URL and an API key from your environment.
 
 The plugin is beta, version `0.3.0`. Its canonical repository is
 [tyxter/tyxter-plugin](https://github.com/tyxter/tyxter-plugin).
@@ -10,9 +11,20 @@ Both host manifests describe the same release and skill tree: `.claude-plugin/pl
 and `.codex-plugin/plugin.json`. The catalogs `.claude-plugin/marketplace.json` and
 `.agents/plugins/marketplace.json` expose it as `tyxter@tyxter`.
 
-## Skills
+## OpenAI Plugin Directory build
 
-The plugin ships eight skills. Each line below quotes the skill's own `description`:
+The [OpenAI package](openai/README.md) adds OAuth onboarding and adapts all eight workflows for
+ChatGPT and Codex. Choose a sandbox during sign-in, then ask “Which Tyxter project am I connected to?”
+or “Why did my most recent failed WhatsApp message fail?” The initial grant requests read access.
+A production send can reach a real person and incur charges. Confirm the target and message before sending.
+
+This is a separate build for directory review. The GitHub marketplace commands below install the
+existing host-specific packages. See [support](https://tyxter.com/contact),
+[privacy](https://tyxter.com/privacy-policy) and [terms](https://tyxter.com/terms-of-service).
+
+## Shared skills for GitHub installs
+
+The GitHub packages share eight skills. Each line below quotes the skill's own `description`:
 
 - `/tyxter:create-template`: Use when a user needs to draft, create, estimate, or submit a WhatsApp template through the Tyxter API.
 - `/tyxter:debug-failed-delivery`: Use when a Tyxter WhatsApp message fails, stalls, disappears, or needs investigation through status, traces, and webhook attempts.
@@ -23,7 +35,7 @@ The plugin ships eight skills. Each line below quotes the skill's own `descripti
 - `/tyxter:test-sandbox-webhooks`: Use when a user needs to test Tyxter sandbox webhooks against a local app, run the CLI listener, or generate a reusable Docker Compose setup.
 - `/tyxter:verify-webhook-signature`: Use when a user needs to implement or debug Tyxter webhook HMAC verification, raw-body handling, timestamp checks, or replay protection.
 
-## Install in Codex
+## Install in Codex from GitHub
 
 With a Codex CLI supporting plugin commands:
 
@@ -98,7 +110,7 @@ the same target to avoid duplicate tools. To keep a connection pinned, use the U
 API keys. Existing keys remain valid until revoked. Leave the connector disconnected if you
 only need the skills.
 
-## API credentials for skills
+## API credentials for GitHub installs
 
 The OAuth connection only covers MCP tools. Skills that call REST directly use the environment
 variables listed in each `SKILL.md`. `send-sandbox-message`, `create-template`, `debug-failed-delivery`,
@@ -120,20 +132,22 @@ Start with a sandbox key: `send-sandbox-message`, `create-template`, `test-sandb
 
 ## What data the plugin sends
 
-This plugin runs no service of its own and collects nothing: the skills are instructions that
-make the host call the Tyxter API you configure (`TYXTER_API_BASE_URL` for the curl and SDK
+The plugin runs no service of its own. For local SDK and CLI workflows, the skills guide
+the host to use the Tyxter API you configure (`TYXTER_API_BASE_URL` for the curl and SDK
 skills, `TYXTER_API_URL` for the CLI container; the hosted API is `https://api.tyxter.com`) with
 your API key, sending what you ask it to send, such as recipient numbers and message and template
 content, to the Tyxter account that key belongs to, or to a local Tyxter stack when the base URL
-points there. Claude sends tool requests with an OAuth token scoped to the project and environment
-you approved. Codex's native MCP registration reads the bearer key from `TYXTER_API_KEY` at runtime.
+points there. The OpenAI directory build and Claude send tool arguments to Tyxter over OAuth for the project
+and environment you approve. The host receives the requested account results, which may include
+message metadata, delivery history, template content, sender information or usage. The separate
+Codex GitHub setup reads the bearer key from `TYXTER_API_KEY` at runtime.
 
 A few skills also reach other places:
 
 - `find-developer-tools` and `integrate-tyxter-messaging` install `tyxter` from npm, and
-  `find-developer-tools` and `test-sandbox-webhooks` use the `ghcr.io/tyxter-dev/tyxter-cli`
+  `find-developer-tools` and `test-sandbox-webhooks` use the `ghcr.io/tyxter/tyxter-cli`
   image from GitHub Container Registry. `test-sandbox-webhooks` can instead clone
-  `https://github.com/tyxter-dev/tyxter-cli` to build the CLI from source.
+  `https://github.com/tyxter/tyxter-cli` to build the CLI from source.
 - `verify-webhook-signature` computes webhook signatures locally.
 - `test-sandbox-webhooks` forwards sandbox events from the CLI container to the app URL you
   set in `TYXTER_WEBHOOK_FORWARD_URL`.
@@ -189,12 +203,14 @@ The tag must exactly match `v<version>` in both host manifests. Plain `X.Y.Z` ve
 latest releases; versions with prerelease or build suffixes become prereleases. Reruns
 preserve an existing release.
 
-To release, sync the canonical skills, update both manifests and the README version, run:
+To release, sync the canonical skills, update both host manifests, the OpenAI manifest and
+the README version, then run the checks below.
 
 ```bash
 node .github/release-metadata.mjs
-node --test .github/release.test.mjs
+node --test .github/release.test.mjs openai/tests/*.test.mjs
 python3 skills/test-sandbox-webhooks/scripts/write_listener_compose.test.py
+python3 openai/build.py
 ```
 
 Commit and push the reviewed changes, then create and push the matching version tag:
