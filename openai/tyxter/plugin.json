@@ -21,7 +21,7 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "Tyxter Messaging",
+        "displayName": "Tyxter",
         "shortDescription": "Test and debug WhatsApp APIs",
         "longDescription": "Find out why a WhatsApp Business message failed. Tyxter shows the message timeline, any provider error and the trace ID your team can use to investigate. You can also check active senders, review template status and compare usage by destination.\n\nConnect a Tyxter account and choose one project and environment. Start in the sandbox with simulated messages. Sending requires write access and your confirmation. Production messages can reach real recipients and incur charges.\n\nFor developers, Tyxter also helps draft templates, integrate the TypeScript SDK, test a local webhook receiver and verify signatures. Running local examples requires your development environment and separate Tyxter configuration.",
         "developerName": "Tyxter",
@@ -98,7 +98,7 @@
         "commerce_description": "The plugin does not sell products, initiate payments or top up accounts. It can report usage. Production messaging may incur charges under the existing Tyxter account."
       },
       "publication": {
-        "release_notes": "First OpenAI directory package for Tyxter Messaging. Connect one project with OAuth, inspect active senders, trace WhatsApp delivery failures, review templates and usage, and test integrations in the sandbox.",
+        "release_notes": "First OpenAI directory package for Tyxter. Connect one project with OAuth, inspect active senders, trace WhatsApp delivery failures, review templates and usage, and test integrations in the sandbox.",
         "translations": {
           "pt-BR": {
             "subtitle": "Teste a API do WhatsApp",

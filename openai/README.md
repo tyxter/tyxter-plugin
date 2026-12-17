@@ -1,4 +1,4 @@
-# Tyxter Messaging for the OpenAI Plugin Directory
+# Tyxter for the OpenAI Plugin Directory
 
 The OpenAI package connects to the hosted Tyxter Product MCP over Streamable HTTP.
 Use the shared OAuth endpoint so each person can choose a project and environment

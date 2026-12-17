@@ -20,7 +20,7 @@
   "skills": "./skills/",
   "mcpServers": {},
   "interface": {
-    "displayName": "Tyxter Messaging",
+    "displayName": "Tyxter",
     "shortDescription": "Integrate and debug Tyxter WhatsApp messaging",
     "developerName": "Tyxter",
     "category": "Developer Tools"

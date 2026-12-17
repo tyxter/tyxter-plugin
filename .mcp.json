@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "tyxter-messaging": {
+    "Tyxter": {
       "type": "http",
       "url": "https://api.tyxter.com/mcp"
     }

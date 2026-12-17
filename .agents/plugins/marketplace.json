@@ -1,7 +1,7 @@
 {
   "name": "tyxter",
   "interface": {
-    "displayName": "Tyxter Messaging"
+    "displayName": "Tyxter"
   },
   "plugins": [
     {
