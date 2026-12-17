@@ -22,6 +22,13 @@ This is a separate build for directory review. The GitHub marketplace commands b
 existing host-specific packages. See [support](https://tyxter.com/contact),
 [privacy](https://tyxter.com/privacy-policy) and [terms](https://tyxter.com/terms-of-service).
 
+## Claude plugin directory build
+
+Tyxter `0.3.0` is listed in Anthropic's plugin directory. The listing is built from
+[`claude/tyxter`](claude/tyxter/README.md): the eight shared workflows plus `connect-tyxter`,
+which checks the connection, project, effective environment and permissions. That makes nine
+skills in the directory bundle. The GitHub installs below keep the eight shared skills.
+
 ## Shared skills for GitHub installs
 
 The GitHub packages share eight skills. Each line below quotes the skill's own `description`:
@@ -93,9 +100,10 @@ claude --plugin-dir .
 
 ## Connect Claude to your account
 
-In Claude chat or Cowork, open the plugin and select **Connect** next to **Tyxter**.
-In Claude Code, open `/mcp` and select **Tyxter**. If you add a custom connector manually,
-name it **Tyxter** and use `https://api.tyxter.com/mcp`. An existing connection may keep
+In claude.ai and Cowork, install Tyxter from the plugin directory. The plugin adds the skills.
+To get the Tyxter tools, also add your Tyxter MCP URL as a custom connector: name it **Tyxter**
+and use `https://api.tyxter.com/mcp`, or a pinned URL from **Connections → MCP**.
+In Claude Code, open `/mcp` and select **Tyxter**. An existing connection may keep
 the old label `tyxter-messaging`. It still works. Avoid adding a second connection to the same URL.
 
 Sign in to Tyxter, choose a project and review the environment and permissions. When the
