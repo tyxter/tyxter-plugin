@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "Tyxter": {
+      "type": "http",
+      "url": "https://api.tyxter.com/mcp"
+    }
+  }
+}
