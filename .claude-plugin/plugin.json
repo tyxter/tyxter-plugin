@@ -3,7 +3,7 @@
   "displayName": "Tyxter",
   "icon": "./openai/tyxter/assets/tyxter.png",
   "privacyPolicyUrl": "https://tyxter.com/privacy-policy",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "WhatsApp Business messaging skills for the Tyxter API: sandbox sends, webhook testing and signature verification, templates, delivery debugging, billing usage, and SDK and CLI discovery.",
   "author": {
     "name": "Tyxter",
