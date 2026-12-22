@@ -14,7 +14,7 @@ and `.codex-plugin/plugin.json`. The catalogs `.claude-plugin/marketplace.json` 
 ## OpenAI Plugin Directory build
 
 The [OpenAI package](openai/README.md) adds OAuth onboarding and adapts all eight workflows for
-ChatGPT and Codex. Choose a sandbox during sign-in, then ask “Which Tyxter project am I connected to?”
+ChatGPT and Codex. Choose a project and an environment during sign-in, then ask “Which Tyxter project am I connected to?”
 or “Why did my most recent failed WhatsApp message fail?” The initial grant requests read access.
 A production send can reach a real person and incur charges. Confirm the target and message before sending.
 
@@ -37,9 +37,9 @@ The GitHub packages share eight skills. Each line below quotes the skill's own `
 - `/tyxter:debug-failed-delivery`: Use when a Tyxter WhatsApp message fails, stalls, disappears, or needs investigation through status, traces, and webhook attempts.
 - `/tyxter:find-developer-tools`: Find and install the official Tyxter Messaging developer tools — the tyxter TypeScript/JavaScript SDK and the tyxter-cli — and how to authenticate them.
 - `/tyxter:inspect-billing-usage`: Use when a user needs to reconcile Tyxter usage, investigate charges or billing blocks, or inspect balances, ledger entries, and invoices.
-- `/tyxter:integrate-tyxter-messaging`: Integrate Tyxter Messaging into an existing repository by installing the official JavaScript/TypeScript SDK, obtaining a human-approved sandbox API key, proving a first send, adding verified webhooks, handling stable errors and idempotency, and promoting to production only as a separate action.
-- `/tyxter:send-sandbox-message`: Use when a user needs a first Tyxter sandbox send, wants to validate Quickstart, or needs to inspect test-message delivery.
-- `/tyxter:test-sandbox-webhooks`: Use when a user needs to test Tyxter sandbox webhooks against a local app, run the CLI listener, or generate a reusable Docker Compose setup.
+- `/tyxter:integrate-tyxter-messaging`: Integrate Tyxter Messaging into an existing repository by installing the official JavaScript/TypeScript SDK, connecting a WhatsApp number, obtaining a human-approved production API key, dry-running the first send before making it, adding verified webhooks, and handling stable errors and idempotency.
+- `/tyxter:send-sandbox-message`: Use when a user needs a first Tyxter WhatsApp send, wants to check a message without sending it, or needs to inspect a test message's delivery.
+- `/tyxter:test-sandbox-webhooks`: Use when a user needs to test Tyxter webhooks against a local app, run the CLI listener, or generate a reusable Docker Compose setup.
 - `/tyxter:verify-webhook-signature`: Use when a user needs to implement or debug Tyxter webhook HMAC verification, raw-body handling, timestamp checks, or replay protection.
 
 ## Install in Codex from GitHub
@@ -106,10 +106,12 @@ and use `https://api.tyxter.com/mcp`, or a pinned URL from **Connections → MCP
 In Claude Code, open `/mcp` and select **Tyxter**. An existing connection may keep
 the old label `tyxter-messaging`. It still works. Avoid adding a second connection to the same URL.
 
-Sign in to Tyxter, choose a project and review the environment and permissions. When the
-Sandbox notice says **Checks only**, reads use production data and supported writes are
-simulated. Feedback is real. In that mode, `get_account_context` reports Production.
-Check the organization, project and scopes before acting. Reconnect to change targets.
+Sign in to Tyxter, choose a project and review the environment and permissions. Choose
+Production to send real messages. Any supported write can be checked first with `dry_run`,
+without performing it. When the Sandbox notice says **Checks only**, reads use production data
+and supported writes are only checked. Feedback is real. In that mode, `get_account_context`
+reports Production. Check the organization, project and scopes before acting. Reconnect to
+change targets.
 
 ### Upgrading from 0.2
 
@@ -117,7 +119,7 @@ The plugin no longer reads the old URL and API key prompts. Authenticate the new
 with OAuth. If you already registered a custom Tyxter connector, use just one connection for
 the same target to avoid duplicate tools. To keep a connection pinned, use the URL from
 **Connections → MCP** as a separate server, for example
-`https://api.tyxter.com/mcp/p/<project>/sandbox`. Pinned URLs still accept OAuth or matching
+`https://api.tyxter.com/mcp/p/<project>/production`. Pinned URLs still accept OAuth or matching
 API keys. Existing keys remain valid until revoked. Leave the connector disconnected if you
 only need the skills.
 
@@ -126,11 +128,11 @@ only need the skills.
 The OAuth connection only covers MCP tools. Skills that call REST directly use the environment
 variables listed in each `SKILL.md`. `send-sandbox-message`, `create-template`, `debug-failed-delivery`,
 `inspect-billing-usage` and `integrate-tyxter-messaging` call the API at `TYXTER_API_BASE_URL`
-with `TYXTER_API_KEY` or `TYXTER_SANDBOX_API_KEY`; set them in the shell that launches Claude Code
-or Codex. When `TYXTER_API_BASE_URL` is unset, these skills use `https://api.tyxter.com`.
+with `TYXTER_API_KEY`; set it in the shell that launches Claude Code or Codex. When
+`TYXTER_API_BASE_URL` is unset, these skills use `https://api.tyxter.com`.
 Load a matching API key into the shell environment; the examples require one explicitly.
-For a local Tyxter stack, set `TYXTER_API_BASE_URL=http://localhost:3001` and supply that
-stack's sandbox key. `inspect-billing-usage` also requires `TYXTER_USAGE_FROM` and
+For a local Tyxter stack, set `TYXTER_API_BASE_URL=http://localhost:3001` and supply a key
+of that stack. `inspect-billing-usage` also requires `TYXTER_USAGE_FROM` and
 `TYXTER_USAGE_TO` as ISO 8601 timestamps with offsets.
 
 `test-sandbox-webhooks` does not use
@@ -138,8 +140,10 @@ stack's sandbox key. `inspect-billing-usage` also requires `TYXTER_USAGE_FROM` a
 `https://api.tyxter.com`) and `TYXTER_API_KEY` from `.env.tyxter-cli`, the file its bundled
 script's template becomes.
 
-Start with a sandbox key: `send-sandbox-message`, `create-template`, `test-sandbox-webhooks` and
-`integrate-tyxter-messaging` expect one. Keep keys in your environment. Do not paste them into the chat.
+Use a production key (`tx_live_`). `send-sandbox-message`, `create-template` and
+`integrate-tyxter-messaging` check a call with a dry run first, and make it for real only after
+you confirm. `test-sandbox-webhooks` takes either kind of key. A `tx_sandbox_` key never sends a real message, and from January 19, 2027 (12:00 UTC) it
+only checks requests. Keep keys in your environment. Do not paste them into the chat.
 
 ## What data the plugin sends
 
@@ -160,8 +164,9 @@ A few skills also reach other places:
   image from GitHub Container Registry. `test-sandbox-webhooks` can instead clone
   `https://github.com/tyxter/tyxter-cli` to build the CLI from source.
 - `verify-webhook-signature` computes webhook signatures locally.
-- `test-sandbox-webhooks` forwards sandbox events from the CLI container to the app URL you
-  set in `TYXTER_WEBHOOK_FORWARD_URL`.
+- `test-sandbox-webhooks` forwards webhook events from the CLI to the app URL you set. With a
+  production key, or a sandbox key that only checks requests, these include the messages of real
+  customers. The CLI container reads the URL from `TYXTER_WEBHOOK_FORWARD_URL`.
 
 ## Bundled script
 

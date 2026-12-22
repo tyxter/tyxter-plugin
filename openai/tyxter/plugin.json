@@ -23,7 +23,7 @@
       "interface": {
         "displayName": "Tyxter",
         "shortDescription": "Test and debug WhatsApp APIs",
-        "longDescription": "Find out why a WhatsApp Business message failed. Tyxter shows the message timeline, any provider error and the trace ID your team can use to investigate. You can also check active senders, review template status and compare usage by destination.\n\nConnect a Tyxter account and choose one project and environment. Start in the sandbox with simulated messages. Sending requires write access and your confirmation. Production messages can reach real recipients and incur charges.\n\nFor developers, Tyxter also helps draft templates, integrate the TypeScript SDK, test a local webhook receiver and verify signatures. Running local examples requires your development environment and separate Tyxter configuration.",
+        "longDescription": "Find out why a WhatsApp Business message failed. Tyxter shows the message timeline, any provider error and the trace ID your team can use to investigate. You can also check active senders, review template status and compare usage by destination.\n\nConnect a Tyxter account and choose one project and environment. Check a message before sending it. Sending requires write access and your confirmation. Production messages can reach real recipients and incur charges.\n\nFor developers, Tyxter also helps draft templates, integrate the TypeScript SDK, test a local webhook receiver and verify signatures. Running local examples requires your development environment and separate Tyxter configuration.",
         "developerName": "Tyxter",
         "category": "Developer Tools",
         "websiteURL": "https://github.com/tyxter/tyxter-plugin",
@@ -34,7 +34,7 @@
         "composerIcon": "./assets/tyxter.png",
         "defaultPrompt": [
           "Why did my most recent failed outbound WhatsApp message fail? Show the timeline and trace ID.",
-          "Which WhatsApp numbers are active in my Tyxter sandbox?",
+          "Which WhatsApp numbers are active in my Tyxter project?",
           "Show my five most recent templates and tell me which ones are approved."
         ]
       },
@@ -98,11 +98,11 @@
         "commerce_description": "The plugin does not sell products, initiate payments or top up accounts. It can report usage. Production messaging may incur charges under the existing Tyxter account."
       },
       "publication": {
-        "release_notes": "First OpenAI directory package for Tyxter. Connect one project with OAuth, inspect active senders, trace WhatsApp delivery failures, review templates and usage, and test integrations in the sandbox.",
+        "release_notes": "First OpenAI directory package for Tyxter. Connect one project with OAuth, inspect active senders, trace WhatsApp delivery failures, review templates and usage, and check a message before sending it.",
         "translations": {
           "pt-BR": {
             "subtitle": "Teste a API do WhatsApp",
-            "description": "Descubra por que uma mensagem do WhatsApp Business falhou. A Tyxter mostra o histórico de entrega, o erro informado pelo provedor e o ID de rastreamento. Consulte os números ativos, confira a aprovação de modelos de mensagem e compare o uso por país de destino.\n\nConecte sua conta Tyxter e escolha um projeto e um ambiente. Comece no sandbox com mensagens simuladas. O envio exige permissão de escrita e sua confirmação. Em produção, as mensagens chegam a destinatários reais e podem gerar cobranças.\n\nPara desenvolvedores, a Tyxter também ajuda a criar modelos, integrar o SDK TypeScript, testar webhooks locais e validar assinaturas. Os exemplos locais exigem um ambiente de desenvolvimento com configuração própria da Tyxter."
+            "description": "Descubra por que uma mensagem do WhatsApp Business falhou. A Tyxter mostra o histórico de entrega, o erro informado pelo provedor e o ID de rastreamento. Consulte os números ativos, confira a aprovação de modelos de mensagem e compare o uso por país de destino.\n\nConecte sua conta Tyxter e escolha um projeto e um ambiente. Verifique uma mensagem antes de enviá-la. O envio exige permissão de escrita e sua confirmação. Em produção, as mensagens chegam a destinatários reais e podem gerar cobranças.\n\nPara desenvolvedores, a Tyxter também ajuda a criar modelos, integrar o SDK TypeScript, testar webhooks locais e validar assinaturas. Os exemplos locais exigem um ambiente de desenvolvimento com configuração própria da Tyxter."
           }
         },
         "countries": []

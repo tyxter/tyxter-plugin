@@ -45,9 +45,11 @@ Both use a Tyxter API key sent as a bearer token:
 
     Authorization: Bearer tx_live_xxxxxxxxxxxxxxxxxxxxxxxx
 
-Use a `tx_sandbox_…` key for the deterministic sandbox environment or a
-`tx_live_…` key for production. To bootstrap without an existing key, use the
-device-code API-key flow in /auth.md:
+Use a `tx_live_…` key for production. To check a write without making it, send
+the `Tyxter-Dry-Run: true` header, or use `tyxter.withDryRun()` in the SDK
+(0.16.0 or later). A `tx_sandbox_…` key never sends a real message, and from
+January 19, 2027 (12:00 UTC) it only checks requests against production. To
+bootstrap without an existing key, use the device-code API-key flow in /auth.md:
 
     POST /v1/agent-api-key-device-authorizations
     POST /v1/agent-api-key-device-authorizations/token
