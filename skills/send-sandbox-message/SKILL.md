@@ -25,14 +25,14 @@ Use the public `/v1/*` API only. Do not use dashboard BFF routes or automate the
 
 ## Workflow
 
-1. Check that the key starts with `tx_live_`. With a `tx_sandbox_` key, stop: nothing it does reaches a phone. Step 3 of https://tyxter.com/docs/onboarding shows how the person approves a production key by link. Then find the number to send from: an active row of `GET /v1/phone-numbers` with a `meta_phone_number_id`. If there is none, give the person https://tyxter.com/connect-whatsapp, say that connecting a WhatsApp number is the one step you cannot do for them, and stop.
+1. Check that the key starts with `tx_live_`. With a `tx_sandbox_` key, stop: nothing it does reaches a phone. Step 3 of https://tyxter.com/docs/onboarding shows how the person approves a production key by link. Then find the number to send from: an active row of `GET /v1/phone-numbers` with a `meta_phone_number_id`. If there is none, give the person `https://tyxter.com/connect-whatsapp?organization_id={organization.id}&project_id={project.id}` with the ids from `GET /v1/account`, say that connecting a WhatsApp number is the one step you cannot do for them, and stop.
 2. Free-form text needs a message from the recipient in the last 24 hours. Make a code, show it to the person, and ask them to write it to that number from their own WhatsApp phone.
 3. Find their message with `GET /v1/messages`: the inbound message whose text is exactly that code. Its `sender.id` is the person's phone, and its `recipient.id` is the `meta_phone_number_id` of the number it arrived on. Reply only to that message, from that number. Stop if no message has the code, if more than one sender wrote it, or if `sender.id` is empty. Other customers write to the same number: never print or read out their messages.
 4. Dry-run the reply with the `Tyxter-Dry-Run: true` header. `result: "would_succeed"` means the real send would be accepted. An error is the one the real send would get: fix it, or give the person the step only they can do, then dry-run again.
 5. Show the person the number it goes from, their phone with the middle digits hidden, and the exact text. Say that a real send can be charged. Send without the header only after they say yes, with an `Idempotency-Key`. Reuse that key only to retry the same send.
 6. Keep `id` and `trace_id`. Read `GET /v1/messages/{id}` until its status is `delivered`, `read` or `failed`, and ask the person whether it arrived.
 
-To write first instead of replying, send an approved template: replace `message` in step 4 and step 5 with the template, and skip steps 2 and 3. WhatsApp also needs the recipient's opt-in for it.
+To write first instead of replying, send an approved template: replace `message` in steps 4 and 5 with the template, and skip steps 2 and 3. Take the recipient's number from the person, confirm that the recipient opted in, and repeat the full number to the person in step 5 before their yes. The script below only replies to a code: write this request yourself.
 
 | `error.code` of the dry run       | Next step                                                                      |
 | --------------------------------- | ------------------------------------------------------------------------------ |
@@ -59,7 +59,7 @@ curl -sS "$TYXTER_API_BASE_URL/v1/phone-numbers?status=active" \
     const body=JSON.parse(s);
     if(body.error) throw new Error(body.error.code+": "+body.error.message);
     const ready=body.data.filter((n)=>n.meta_phone_number_id);
-    if(!ready.length) throw new Error("No connected number. Ask the person to open https://tyxter.com/connect-whatsapp");
+    if(!ready.length) throw new Error("No connected number. Give the person the link of step 1.");
     for(const n of ready) console.log(n.phone);
   })'
 echo "Code: TX-$(openssl rand -hex 3)"
@@ -74,8 +74,9 @@ export TYXTER_TEXT="Hello from Tyxter."
 cat > tyxter-test-message.mjs <<'NODE'
 // node tyxter-test-message.mjs        dry run
 // node tyxter-test-message.mjs send   real send, only after the person says yes
-const base = process.env.TYXTER_API_BASE_URL;
-const code = process.env.TYXTER_TEST_CODE;
+const base = process.env.TYXTER_API_BASE_URL ?? 'https://api.tyxter.com';
+const { TYXTER_TEST_CODE: code, TYXTER_TEXT: text } = process.env;
+if (!code || !text) throw new Error('Set TYXTER_TEST_CODE and TYXTER_TEXT in this shell.');
 const auth = { authorization: `Bearer ${process.env.TYXTER_API_KEY}` };
 async function call(path, init = {}) {
   const res = await fetch(base + path, { ...init, headers: { ...auth, ...init.headers } });
@@ -104,7 +105,7 @@ const answer = await call('/v1/messages', {
     channel: 'whatsapp',
     sender: { type: 'whatsapp_phone_number', id: sender.id },
     recipient: { type: 'phone_e164', id: mine[0].sender.id },
-    message: { type: 'text', text: { body: process.env.TYXTER_TEXT } },
+    message: { type: 'text', text: { body: text } },
   }),
 });
 const { result, dry_run_reason, id, status, trace_id } = answer;
@@ -132,6 +133,6 @@ A real send that answers `object: "dry_run"` with a `dry_run_reason` used a key 
 ## Completion criteria
 
 - The dry run answered `would_succeed`, or the person has the one step that is missing.
-- A real send happened only after the person said yes, and only to the phone that wrote the code.
+- A real send happened only after the person said yes, and only to the phone that wrote the code or, for a template, to the number the person confirmed.
 - The report gives the message id, the trace id and the last status read. `accepted` is not `delivered`.
 - No key, full phone number or other customer's message appears in the conversation, logs or committed files.

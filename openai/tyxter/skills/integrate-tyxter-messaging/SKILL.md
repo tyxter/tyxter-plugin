@@ -9,7 +9,7 @@ Start from the user's stack. A request for guidance needs no account access or w
 
 ## First message
 
-1. Inspect the owning package, framework, runtime, configuration and test conventions. Use its package manager to install `tyxter@latest` when implementation is requested. Put blank variable names in example files.
+1. Inspect the owning package, framework, runtime, configuration and test conventions. Use its package manager to install `tyxter@latest` when implementation is requested: `withDryRun()` needs 0.16.0 or later, and an older version ignores a `dryRun: true` option and sends for real. Put blank variable names in example files.
 2. An owner or admin connects the WhatsApp number at https://tyxter.com/connect-whatsapp and approves a production key by link, as [New customer setup](https://tyxter.com/docs/onboarding) shows. The operator loads it as `TYXTER_API_KEY` from an ignored local secret store. Never print it. A `tx_sandbox_` key never sends a real message, and from January 19, 2027 (12:00 UTC) it only checks requests.
 3. Give the user a new code to send from their own WhatsApp to the connected number, and reply only to the sender of that message. It opens a 24-hour window for free-form text with that sender alone.
 4. Dry run the reply first. `would_succeed` means the real call would be accepted at that moment. Nothing was sent.
@@ -32,7 +32,7 @@ async function findCodeSender(client: Tyxter, code: string, number: { meta_phone
 }
 
 // Returns the verdict, or throws the refusal that the real call would get.
-const check = (client: Tyxter, reply: Reply) => client.whatsapp.sendText(reply, { dryRun: true });
+const check = (client: Tyxter, reply: Reply) => client.withDryRun().whatsapp.sendText(reply);
 
 // Call only after the user confirmed this recipient and text.
 async function send(client: Tyxter, reply: Reply, idempotencyKey: string) {
@@ -53,6 +53,6 @@ Take the active number from `client.phoneNumbers.list({ status: 'active' })`. If
 
 ## Receive and test events
 
-Use the application's raw-body hook before JSON parsing. Verify signatures and timestamp freshness, then deduplicate the webhook ID durably before applying business effects. Keep one local signing secret shared between CLI and receiver. Use `npx @tyxter/cli listen prod --events message.received --forward-to http://localhost:3000/webhooks/tyxter` with the actual local port and path, then have the user write a new code from their phone. This listener also forwards the messages of real customers: use it only with a receiver that is safe to receive them. Verify a genuine event, a tampered event and a duplicate. Never publish a tunnel as a side effect of setup.
+Use the application's raw-body hook before JSON parsing. Verify signatures and timestamp freshness, then deduplicate the webhook ID durably before applying business effects. Keep one local signing secret shared between CLI and receiver. Use `npx @tyxter/cli listen prod --events message.received --forward-to http://localhost:3000/webhooks/tyxter` with the actual local port and path, then have the user write a new code from their phone. This listener also forwards the messages of real customers: first turn off anything in the receiver that replies to customers or changes their data. Verify a genuine event, a tampered event and a duplicate. Never publish a tunnel as a side effect of setup.
 
 For a registered HTTPS receiver, use only a user-approved destination and the minimum subscriptions. Keep signing secrets in the application's secret store. Run focused tests, type checks and lint. Report changed files, results, verified environment and remaining dependencies. Before messages go to customers, cover opt-in, approved templates where needed, cost and webhook verification with the user.

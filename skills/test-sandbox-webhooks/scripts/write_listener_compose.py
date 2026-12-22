@@ -78,7 +78,7 @@ services:
   tyxter-cli:
     image: {image}
     container_name: tyxter-cli
-    restart: unless-stopped
+    restart: "no"
     env_file:
       - {env_file.removesuffix(".example")}
     environment:

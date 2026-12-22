@@ -44,8 +44,9 @@ account, and adds a payment method at Meta. Go on with step 3 while they do it.
 The calls below write the device code to `.tyxter-device-code` and the key to
 the repository's ignored env file, `.env` here. Before the first call, run
 `git check-ignore .env .tyxter-device-code`: it prints a name only when git
-ignores that file. Add a missing name to `.gitignore` and check again. Never
-write either secret to a file the check does not print.
+ignores that file. Add a missing name to `.gitignore` and check again. If it is
+still missing, git tracks that file: use another name that the check prints.
+Never write either secret to a file the check does not print.
 
 Use the SDK's unauthenticated `TyxterBootstrap` client. It maps to
 `POST /v1/agent-api-key-device-authorizations` and
@@ -115,7 +116,10 @@ Read `GET /v1/account` for the project, then:
   `meta_phone_number_id`.
 
 Tell the person in one short list what is ready and what is missing. When no
-number is ready, give them the link of step 2 and wait. Never invent sender ids.
+number is ready, give them
+`https://tyxter.com/connect-whatsapp?organization_id={organization.id}&project_id={project.id}`
+with the ids from `GET /v1/account`, so the number joins the project of this
+key, and wait. Never invent sender ids.
 
 ## 5. Dry-run the first send
 
@@ -125,7 +129,6 @@ hours. Make a new code for each attempt, such as `TX-` followed by the output of
 business number from their own WhatsApp phone. Pass it to this script as
 `TYXTER_TEST_CODE`:
 
-    import { randomUUID } from 'node:crypto';
     import { Tyxter } from 'tyxter';
 
     const apiKey = process.env.TYXTER_API_KEY;
@@ -172,14 +175,14 @@ person's next step:
 Tell the person what you will send and to which phone, and that it can be
 charged. After they say yes, run the same reply without the dry run:
 
-    const message = await tyxter.whatsapp.sendText(reply, { idempotencyKey: randomUUID() });
+    const message = await tyxter.whatsapp.sendText(reply, { idempotencyKey: `integration-check-${code}` });
     const detail = await tyxter.messages.retrieve(message.id);
     console.info({ message_id: message.id, trace_id: message.trace_id, status: detail.status });
 
 `POST /v1/messages` answers `accepted`. A later read shows `sent`, `delivered`
 or `read`, and the reply arrives on the person's phone. `failed` is a failed
-proof: report its error. Save the idempotency key of each write and reuse it
-only to retry that same write.
+proof: report its error. Running the script again with the same code sends
+nothing new, because the idempotency key is the same.
 
 ## 7. Add a verified webhook receiver
 
@@ -242,12 +245,15 @@ Load `TYXTER_API_KEY` from the ignored env file and share one local
 environment. Keep credentials out of command arguments. Adjust the URL to the
 real local route. Then ask the person to write a new code to the number, and
 require a verified 2xx at the receiver for it. The receiver also gets what other
-customers write in that time, so say so before you start it, and stop it once
-the code arrives. Keep `.tyxter-cli/` ignored by git. Source: https://github.com/tyxter/tyxter-cli.
+customers write in that time: say so before you start it, turn off anything in
+the receiver that replies to customers or changes their data, and stop the
+listener once the code arrives. Keep `.tyxter-cli/` ignored by git. Source: https://github.com/tyxter/tyxter-cli.
 
 When the receiver has a human-approved public HTTPS URL, register the minimum
 subscription through `POST /v1/webhook-endpoints` with the exact SDK shape
 below. Add further published event types only when the application handles them:
+
+    import { randomUUID } from 'node:crypto';
 
     const endpoint = await tyxter.webhookEndpoints.create(
       {

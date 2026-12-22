@@ -17,7 +17,7 @@ Use public template endpoints. Do not create templates through dashboard-only co
 ## Required env vars
 
 - `TYXTER_API_BASE_URL`: default to `https://api.tyxter.com`; set `http://localhost:3001` explicitly for a local stack.
-- `TYXTER_API_KEY`: production key (`tx_live_`) with `templates:read` and `templates:write`. A `tx_sandbox_` key never creates a real template, and from January 19, 2027 (12:00 UTC) it only checks requests.
+- `TYXTER_API_KEY`: production key (`tx_live_`) with `templates:read` and `templates:write`. If it lacks one, step 3 of https://tyxter.com/docs/onboarding shows how the person approves a new key with both by link. A `tx_sandbox_` key never creates a real template, and from January 19, 2027 (12:00 UTC) it only checks requests.
 - `TYXTER_TEMPLATE_NAME`: lowercase template name such as `order_update_demo`.
 - `TYXTER_TEMPLATE_LANGUAGE`: default to `en_US` unless the user specifies another locale.
 
@@ -25,7 +25,7 @@ Use public template endpoints. Do not create templates through dashboard-only co
 
 1. Draft a template name, category, language, body, and variables. Show the draft to the user.
 2. Dry-run `POST /v1/templates` with the `Tyxter-Dry-Run: true` header. `result: "would_succeed"` means Tyxter would accept the draft. An error names what to fix, with the field in `error.param`. Fix it and dry-run again.
-3. Create the draft with the same request without the header, with an `Idempotency-Key`. Creating saves it in Tyxter and does not send it to Meta.
+3. After the user agrees, create the draft with the same request without the header, with an `Idempotency-Key`. Creating saves it in Tyxter and does not send it to Meta.
 4. Capture the returned template id and current approval status.
 5. Submit with `POST /v1/templates/{id}/submit` only when the user explicitly asks for it: that sends the template to Meta for review. The dry run of step 2 checks Tyxter's rules and cannot predict Meta's decision.
 6. Read `GET /v1/templates/{id}` for the decision. Report `rejected` with its reason.

@@ -34,7 +34,7 @@
         "composerIcon": "./assets/tyxter.png",
         "defaultPrompt": [
           "Why did my most recent failed outbound WhatsApp message fail? Show the timeline and trace ID.",
-          "Which WhatsApp numbers are active in my Tyxter sandbox?",
+          "Which WhatsApp numbers are active in my Tyxter project?",
           "Show my five most recent templates and tell me which ones are approved."
         ]
       },

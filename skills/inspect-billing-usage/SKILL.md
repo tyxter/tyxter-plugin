@@ -17,7 +17,7 @@ Use read-only public billing and usage endpoints first. Top-ups, saved payment m
 ## Required env vars
 
 - `TYXTER_API_BASE_URL`: default to `https://api.tyxter.com`; set `http://localhost:3001` explicitly for a local stack.
-- `TYXTER_API_KEY`: production key (`tx_live_`) of the project being inspected, for real charges. A `tx_sandbox_` key reads simulated usage until January 19, 2027 (12:00 UTC), and production usage from then on.
+- `TYXTER_API_KEY`: production key (`tx_live_`) of the project being inspected, for real charges. A `tx_sandbox_` key reads simulated usage until it switches to production, on January 19, 2027 (12:00 UTC) at the latest.
 - `TYXTER_USAGE_FROM`: required ISO 8601 instant with an offset for the usage window.
 - `TYXTER_USAGE_TO`: required ISO 8601 instant with an offset for the usage window.
 

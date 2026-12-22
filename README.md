@@ -141,8 +141,8 @@ of that stack. `inspect-billing-usage` also requires `TYXTER_USAGE_FROM` and
 script's template becomes.
 
 Use a production key (`tx_live_`). `send-sandbox-message`, `create-template` and
-`integrate-tyxter-messaging` check a call with a dry run first, and send for real only after you
-confirm. A `tx_sandbox_` key never sends a real message, and from January 19, 2027 (12:00 UTC) it
+`integrate-tyxter-messaging` check a call with a dry run first, and make it for real only after
+you confirm. `test-sandbox-webhooks` takes either kind of key. A `tx_sandbox_` key never sends a real message, and from January 19, 2027 (12:00 UTC) it
 only checks requests. Keep keys in your environment. Do not paste them into the chat.
 
 ## What data the plugin sends
