@@ -1,13 +1,13 @@
 ---
 name: test-sandbox-webhooks
-description: Use when a user needs to test Tyxter sandbox webhooks against a local app, run the CLI listener, or generate a reusable Docker Compose setup.
+description: Use when a user needs to test Tyxter webhooks against a local app, run the CLI listener, or generate a reusable Docker Compose setup.
 ---
 
-# Test Sandbox Webhooks
+# Test Webhooks Against a Local App
 
 Use Tyxter CLI as the customer would: a sandbox API key, a local app webhook
 URL, and signed forwarded events. Do not ask the user to register a normal
-dashboard webhook endpoint for this local sandbox flow.
+dashboard webhook endpoint for this local flow.
 
 Canonical CLI repo: `https://github.com/tyxter/tyxter-cli`.
 Published image: `ghcr.io/tyxter/tyxter-cli:latest`.
@@ -20,16 +20,21 @@ It stores one signed `webhook.test` delivery; retain `webhook_event_id` and read
 `GET /v1/webhook-events/{id}` for the terminal result and first-attempt evidence.
 The route is endpoint-scoped at five requests per minute, ignores subscriptions,
 and never retries a failed test. Repair and PATCH a disabled endpoint to
-`status: active` before making a fresh probe.
+`status: active` before making a fresh probe. If it answers `dry_run_unsupported`,
+the key only checks requests: use a production key for the probe.
 
 This does not replace the CLI workflow below. Use the CLI when the app is local
 or container-bound, when it needs localhost forwarding, or when the objective is
-to validate the sandbox listener itself. That flow needs no normal dashboard
-webhook endpoint.
+to validate the listener itself. That flow needs no normal dashboard webhook
+endpoint.
 
 ## Safety Rules
 
-- Use sandbox keys only. Stop if the key starts with `tx_live_`.
+- Use a sandbox key for the listener. Stop if the key starts with `tx_live_`.
+- A sandbox key may read production: every one does from January 19, 2027 (12:00 UTC), and
+  some do earlier. The listener says so on stderr before it forwards the first production
+  event, and step 6 shows it too. What arrives is then customer data: report event ids and
+  trace ids, never names, phone numbers or message text.
 - Never commit API keys, webhook secrets, dashboard cookies, or received payloads.
 - Prefer env files named like `.env.tyxter-cli`; add only `.example` files to git.
 - Treat `TYXTER_WEBHOOK_SECRET` as a local test secret shared by the CLI and the app verifier.
@@ -46,7 +51,7 @@ webhook endpoint.
      or source checkout is needed. Load `TYXTER_API_KEY` from the environment;
      never put its value in command history.
    - In npm mode forward to `http://localhost:<port><path>`. After step 3, run
-     `npx @tyxter/cli listen --from-now --forward-to <url>`, then use
+     `npx @tyxter/cli listen --from-now --events message.received --forward-to <url>`, then use
      `npx @tyxter/cli doctor --forward-to <url>` and `npx @tyxter/cli status`
      in another terminal. Reuse the working directory and ignored `.tyxter-cli/`
      state (or set `TYXTER_CLI_STATE_DIR`). For step 6 use
@@ -100,9 +105,9 @@ webhook endpoint.
    ```
 
    If `doctor` fails only because the app rejects the diagnostic event type,
-   note that clearly and continue with a real sandbox event.
+   note that clearly and continue with step 6.
 
-6. Fire a real sandbox webhook.
+6. Fire a webhook. Try a simulated message first.
 
    ```bash
    docker compose run --rm tyxter-cli simulate inbound \
@@ -113,6 +118,29 @@ webhook endpoint.
 
    Use `tour` instead when you need to checkpoint old events before creating
    the test event.
+
+   If the command answers `dry_run_unsupported`, the key reads production and nothing can be
+   simulated. Get a real message instead:
+
+   - Find the connected number with the same key. You need one whose `status` is `active`:
+
+     ```bash
+     curl -sS "${TYXTER_API_URL:-https://api.tyxter.com}/v1/phone-numbers" \
+       -H "Authorization: Bearer $TYXTER_API_KEY"
+     ```
+
+     If there is none, give the person https://tyxter.com/connect-whatsapp, say that
+     connecting a WhatsApp number is the one step you cannot do for them, and wait.
+   - If the listener runs without `--events message.received`, restart it with that filter and
+     `--from-now`.
+   - Ask the person to send one WhatsApp message from their own phone to that number, with a
+     short text you choose, such as `tyxter test 4821`. Search what the app stored for that
+     text and print only the ids of the match. Other customers can write to the same number:
+     never print or read out the rest.
+   - Say in the same request that the app will also store what other customers write while the
+     test runs. Stop the listener as soon as the person's message has arrived.
+   - Do not send a message to yourself through the API. Do not switch to a `tx_live_` key,
+     even though the API's answer names one: simulation refuses those too.
 
 7. Verify evidence from both sides.
    - CLI: `docker compose logs --tail=80 tyxter-cli`.
@@ -131,5 +159,5 @@ webhook endpoint.
 - The app is running and reachable by the CLI process.
 - `status` prints a persisted local signing secret and cursor.
 - `doctor` passes, or any diagnostic-only failure is explained and a real event succeeds.
-- A sandbox event is created and forwarded to the app.
+- A simulated event, or the person's real message when the key reads production, is forwarded to the app.
 - The final report includes exact commands run, event identifiers, verification evidence, and any files changed.

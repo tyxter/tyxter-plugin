@@ -1,14 +1,18 @@
 ---
 name: integrate-tyxter-messaging
-description: Integrate Tyxter Messaging into an existing repository by installing the official JavaScript/TypeScript SDK, obtaining a human-approved sandbox API key, proving a first send, adding verified webhooks, handling stable errors and idempotency, and promoting to production only as a separate action.
+description: Integrate Tyxter Messaging into an existing repository by installing the official JavaScript/TypeScript SDK, connecting a WhatsApp number, obtaining a human-approved production API key, dry-running the first send before making it, adding verified webhooks, and handling stable errors and idempotency.
 ---
 
 # Integrate Tyxter Messaging
 
-Work inside the customer's repository. Leave it with a tested sandbox
-integration and a verified webhook boundary. Do not start with production and
-do not put credentials in source code, command history, logs, or committed
-files.
+Work inside the customer's repository. Leave it with a first send the person
+saw arrive and a verified webhook boundary. Do every step your key allows, and
+give the person one link for each step only they can do. Do not put credentials
+in source code, command history, logs, or committed files.
+
+Check each write with a dry run before you make it. A dry run runs the checks
+of the real call on the real account and sends nothing. A real send reaches a
+real phone and can be charged: make it only after the person says yes.
 
 ## 1. Inspect the repository and install the SDK
 
@@ -16,184 +20,168 @@ files.
    framework, existing environment-file convention, and package manager.
 2. Select the package manager from the repository's `packageManager` field or
    lockfile. Do not create a second lockfile.
-3. Install `tyxter` in that application package:
+3. Install `tyxter` in that application package. `withDryRun()` needs 0.16.0 or
+   later:
 
-       pnpm add tyxter
-       npm install tyxter
-       yarn add tyxter
-       bun add tyxter
+       pnpm add tyxter@latest
+       npm install tyxter@latest
+       yarn add tyxter@latest
+       bun add tyxter@latest
 
    Run only the command that matches the repository. If the repository has no
    JavaScript/TypeScript runtime, ask before adding a Node 20+ integration
    package instead of silently introducing another ecosystem.
 
-## 2. Obtain a sandbox key through device authorization
+## 2. Connect a WhatsApp number
 
-Use the SDK's unauthenticated `TyxterBootstrap` client. The following is the
-complete SDK shape for `POST /v1/agent-api-key-device-authorizations` and its
-`POST /v1/agent-api-key-device-authorizations/token` poll. Adapt the
-surrounding file/module style, but do not change the request fields or requested
-sandbox scopes:
+Only the person can connect the number. Give them
+https://tyxter.com/connect-whatsapp: an owner or admin of the Tyxter
+organization signs in with Meta, chooses or creates the WhatsApp Business
+account, and adds a payment method at Meta. Go on with step 3 while they do it.
 
-    import { TyxterApiError, TyxterBootstrap } from 'tyxter';
+## 3. Obtain a production key through device authorization
 
-    const bootstrap = new TyxterBootstrap(
-      process.env.TYXTER_API_BASE_URL
-        ? { baseUrl: process.env.TYXTER_API_BASE_URL }
-        : {},
-    );
-    const authorization =
-      await bootstrap.agentApiKeyDeviceAuthorizations.create({
-        client_name: 'Messaging integration for <repository-name>',
-        environment: "sandbox",
-        scopes: [
-          'sandbox:write',
-          'messages:send',
-          'messages:read',
-          'webhooks:write',
-          'webhooks:read',
-        ],
-      });
+The calls below write the device code to `.tyxter-device-code` and the key to
+the repository's ignored env file, `.env` here. Before the first call, run
+`git check-ignore .env .tyxter-device-code`: it prints a name only when git
+ignores that file. Add a missing name to `.gitignore` and check again. Never
+write either secret to a file the check does not print.
 
-    // Show only this approval URL to the human. Never print a returned secret.
+Use the SDK's unauthenticated `TyxterBootstrap` client. It maps to
+`POST /v1/agent-api-key-device-authorizations` and
+`POST /v1/agent-api-key-device-authorizations/token`. Run the two calls as
+separate commands, so the first returns at once with the link:
+
+    import { writeFileSync } from 'node:fs';
+    import { TyxterBootstrap } from 'tyxter';
+
+    const authorization = await new TyxterBootstrap().agentApiKeyDeviceAuthorizations.create({
+      client_name: 'Messaging integration for <repository-name>',
+      environment: 'production',
+      scopes: [
+        'messages:send',
+        'messages:read',
+        'phone_numbers:read',
+        'provider_connections:read',
+        'templates:read',
+        'webhooks:write',
+        'webhooks:read',
+      ],
+    });
+    // The device code is a secret the second call needs: keep it out of the conversation.
+    writeFileSync('.tyxter-device-code', authorization.device_code, { mode: 0o600 });
+    // Show this link to the person.
     console.info(authorization.verification_uri_complete);
 
-    const deadline = Date.now() + authorization.expires_in * 1_000;
-    let intervalSeconds = authorization.interval;
-    let approvedSecret: string | undefined;
+An owner or admin approves the link within 15 minutes: they read what the key
+may do, choose the project, and create the key. When the person says it is
+approved, collect it:
 
-    while (Date.now() < deadline) {
-      await new Promise((resolve) =>
-        setTimeout(resolve, intervalSeconds * 1_000),
-      );
-      try {
-        const token =
-          await bootstrap.agentApiKeyDeviceAuthorizations.token({
-            grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
-            device_code: authorization.device_code,
-          });
-        if (token.status === 'pending') {
-          intervalSeconds = Math.max(intervalSeconds, token.interval);
-          continue;
-        }
-        approvedSecret = token.api_key.secret;
-        break;
-      } catch (error) {
-        if (
-          error instanceof TyxterApiError &&
-          (error.code === 'device_code_expired' ||
-            error.code === 'authorization_denied')
-        ) {
-          throw new Error(`Tyxter device authorization stopped: ${error.code}`);
-        }
-        throw error;
-      }
+    import { appendFileSync, readFileSync, rmSync } from 'node:fs';
+    import { TyxterBootstrap } from 'tyxter';
+
+    const token = await new TyxterBootstrap().agentApiKeyDeviceAuthorizations.token({
+      grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+      device_code: readFileSync('.tyxter-device-code', 'utf8'),
+    });
+    if (token.status === 'pending') {
+      console.info('Not approved yet.');
+    } else {
+      // Keep the key out of version control and out of the conversation.
+      appendFileSync('.env', `TYXTER_API_KEY=${token.api_key.secret}\n`, { mode: 0o600 });
+      rmSync('.tyxter-device-code');
+      console.info(`Key stored. It expires at ${token.api_key.expires_at}.`);
     }
 
-    if (!approvedSecret || !approvedSecret.startsWith('tx_sandbox_')) {
-      throw new Error('A tx_sandbox_ key is required.');
-    }
+While the call answers `pending`, wait at least 30 seconds before the next one.
+On `authorization_denied`, ask the person what to change. On
+`device_code_expired`, start again. Never ask the person to paste a key into
+the conversation. The key starts with `tx_live_` and expires, so tell the
+person the date. For a key that does not expire, they create one in the
+dashboard and paste its secret into the file you name.
 
-HTTP 202 is returned by the token endpoint as the typed
-`status: "pending"` result above. Never poll faster than the latest
-`interval`. The example fails closed on transport and 429 errors; restart the
-device authorization instead of guessing a retry delay. Stop on
-`device_code_expired` or `authorization_denied`, and never fall back to asking
-the human to paste a live key.
+Add only blank `TYXTER_API_KEY=` and `TYXTER_WEBHOOK_SECRET=` placeholders to
+the repository's example env file. Use `https://api.tyxter.com` as the API base
+unless the repository already has a `TYXTER_API_BASE_URL` override: then pass it
+as `baseUrl` to `TyxterBootstrap` and `Tyxter`.
 
-After approval, take `api_key.secret` from the one-time approved response. It
-must start with `tx_sandbox_`; otherwise stop and request a new sandbox
-authorization.
+## 4. Check what is ready
 
-Store the secret as `TYXTER_API_KEY` using the repository's existing local
-secret convention. Ensure the real env file is ignored. Add only blank
-`TYXTER_API_KEY=`, `TYXTER_TEST_RECIPIENT=`, and
-`TYXTER_WEBHOOK_SECRET=` placeholders to the repository's example env file,
-and never inline the key. Use `https://api.tyxter.com` as the default API base
-unless the repository already has an explicit `TYXTER_API_BASE_URL` override.
+Read `GET /v1/account` for the project, then:
 
-## 3. Prove the first sandbox send
+- `GET /v1/provider-connections/status`: ready when `channels.whatsapp.ready` is
+  `true`.
+- `GET /v1/phone-numbers`: ready when a number has `status` `active` and a
+  `meta_phone_number_id`.
 
-Each new sandbox environment comes with one simulated sender, at signup and when you create a project. It is created in the same transaction and is active when signup or project creation returns. Read `GET /v1/sandbox/quickstart` once for `sender.default_sender_id`. The sender appears in `GET /v1/phone-numbers` as a connected number (`source: "byon"`, `status: "active"`), with a reserved, non-assignable phone number that cannot be dialed. Quickstart selects the oldest active, unreleased sender. An older environment may need a sender added manually. If the environment has no active sender (for example, an older environment where nobody added one, or one whose sender was removed or released, or moved to another environment), quickstart returns null: ask a person to provision one in the dashboard or use a non-agent key with `phone_numbers:write`. Agent keys cannot hold that write scope. Production environments get no automatic sender. Report a missing sender separately from `missing_scopes`; never invent sender ids.
+Tell the person in one short list what is ready and what is missing. When no
+number is ready, give them the link of step 2 and wait. Never invent sender ids.
 
-Put the following proof in a repository-appropriate script or focused test.
-`TYXTER_TEST_RECIPIENT` must be a human-approved E.164 number such as
-`+5511999999999`; do not invent or contact an unapproved number.
-The calls map to `GET /v1/sandbox/quickstart`,
-`POST /v1/sandbox/inbound-messages`, and `POST /v1/messages` in that order.
+## 5. Dry-run the first send
+
+WhatsApp free-form text needs a customer message first, within the last 24
+hours. Make a new code for each attempt, such as `TX-` followed by the output of
+`openssl rand -hex 3`. Show it to the person and ask them to write it to the
+business number from their own WhatsApp phone. Pass it to this script as
+`TYXTER_TEST_CODE`:
 
     import { randomUUID } from 'node:crypto';
     import { Tyxter } from 'tyxter';
 
-    function requiredEnv(name: string): string {
-      const value = process.env[name];
-      if (!value) throw new Error(`Missing ${name}`);
-      return value;
-    }
+    const apiKey = process.env.TYXTER_API_KEY;
+    if (!apiKey) throw new Error('TYXTER_API_KEY is required');
+    const tyxter = new Tyxter({ apiKey });
 
-    const apiKey = requiredEnv('TYXTER_API_KEY');
-    if (!apiKey.startsWith('tx_sandbox_')) {
-      throw new Error('The first-send proof requires a tx_sandbox_ key.');
-    }
-    const testRecipient = requiredEnv('TYXTER_TEST_RECIPIENT');
-    if (!/^\+[1-9]\d{7,14}$/.test(testRecipient)) {
-      throw new Error('TYXTER_TEST_RECIPIENT must be E.164.');
-    }
-
-    const tyxter = new Tyxter({
-      apiKey,
-      ...(process.env.TYXTER_API_BASE_URL
-        ? { baseUrl: process.env.TYXTER_API_BASE_URL }
-        : {}),
-    });
-    const quickstart = await tyxter.sandbox.quickstart();
-    const sender = quickstart.sender.default_sender_id;
-    if (!sender) {
-      throw new Error('Sandbox has no active sender. Ask a person to provision one in the dashboard or use a non-agent key with phone_numbers:write.');
-    }
-    if (!quickstart.capabilities.send_outbound_messages) {
-      throw new Error(
-        `Sandbox cannot send; missing scopes: ${quickstart.missing_scopes.join(', ')}`,
-      );
-    }
-
-    await tyxter.sandbox.inboundMessages.create(
-      {
-        channel: 'whatsapp',
-        from: testRecipient,
-        to: sender,
-        type: 'text',
-        text: { body: 'Opening the Tyxter sandbox service window.' },
-      },
-      { idempotencyKey: randomUUID() },
+    const code = process.env.TYXTER_TEST_CODE; // the new code you showed the person
+    if (!code) throw new Error('TYXTER_TEST_CODE is required: make a new code first.');
+    const inbox = await tyxter.messages.list({ direction: 'inbound', include: 'payload', limit: 100 });
+    const [match, ...others] = inbox.data.filter(
+      (message) => (message.payload as { text?: { body?: string } } | null)?.text?.body === code,
     );
-
-    const outbound = await tyxter.whatsapp.sendText(
-      {
-        from: sender,
-        to: testRecipient,
-        body: 'Tyxter sandbox integration check.',
-      },
-      { idempotencyKey: randomUUID() },
-    );
-    if (outbound.status !== 'accepted') {
-      throw new Error(`Unexpected create status: ${outbound.status}`);
+    if (!match) throw new Error(`No message with ${code}: ask the person to write it first.`);
+    if ([match, ...others].some((message) => !message.sender.id)) {
+      throw new Error(`WhatsApp hid the phone: ask for ${code} from a phone that shows its number.`);
     }
-    const detail = await tyxter.messages.retrieve(outbound.id);
-    console.info({
-      message_id: outbound.id,
-      trace_id: outbound.trace_id,
-      status: detail.status,
-    });
+    if (others.some((message) => message.sender.id !== match.sender.id)) {
+      throw new Error(`${code} came from more than one sender: make a new code and ask again.`);
+    }
+    const numbers = await tyxter.phoneNumbers.list({ status: 'active' });
+    const sender = numbers.data.find((number) => number.meta_phone_number_id === match.recipient.id);
+    if (!sender) throw new Error(`${code} arrived on a number that is not active.`);
+    const reply = { from: sender.id, to: match.sender.id, body: 'Tyxter integration check.' };
 
-The simulated inbound opens WhatsApp's service window before the free-form
-text send. Each write receives a distinct `randomUUID()`; save and reuse that
-same value only when retrying the same logical write. The `POST /v1/messages`
-response must be `accepted`. A later retrieve may already have advanced to
-`sent` or `delivered`; `failed` is a failed proof. Sandbox success does not
-require a live Meta connection or billing.
+    const verdict = await tyxter.withDryRun().whatsapp.sendText(reply);
+    console.info(verdict.result); // would_succeed
 
-## 4. Add a verified webhook receiver
+Reply only to the message with the code. Other customers write to the same
+number: never print or read out their messages. To write first instead, send an
+approved template from `GET /v1/templates`.
+
+`would_succeed` means the real send would be accepted. A send that would be
+refused throws the error the real send would get, and its `code` names the
+person's next step:
+
+- `kyc_required`: they submit the business identity at https://tyxter.com/kyc.
+- `credit_balance_exhausted`: they add credit in the dashboard, under Billing.
+- `sender_phone_number_unavailable`: the number is not active or not linked to
+  Meta. Go back to step 2.
+- `service_window_required`: the code is more than 24 hours old. Make a new one.
+
+## 6. Make it for real
+
+Tell the person what you will send and to which phone, and that it can be
+charged. After they say yes, run the same reply without the dry run:
+
+    const message = await tyxter.whatsapp.sendText(reply, { idempotencyKey: randomUUID() });
+    const detail = await tyxter.messages.retrieve(message.id);
+    console.info({ message_id: message.id, trace_id: message.trace_id, status: detail.status });
+
+`POST /v1/messages` answers `accepted`. A later read shows `sent`, `delivered`
+or `read`, and the reply arrives on the person's phone. `failed` is a failed
+proof: report its error. Save the idempotency key of each write and reuse it
+only to retry that same write.
+
+## 7. Add a verified webhook receiver
 
 Locate the repository's existing HTTP server and add a webhook route using its
 normal routing conventions. Enable that framework's raw-body option before any
@@ -242,29 +230,29 @@ and return a 2xx quickly. If the repository has no durable store, surface that
 design decision instead of silently using process memory. Do not hand-roll HMAC
 logic and do not verify a parsed or re-serialized JSON body.
 
-For a local receiver, use the official CLI from npm with Node.js 22.12+.
-Docker, pnpm, and a clone are unnecessary:
+For a local receiver, forward real events with the official CLI from npm, with
+Node.js 22.12+. Docker, a clone, a dashboard endpoint and a public tunnel are
+unnecessary:
 
-    npx @tyxter/cli listen --from-now --forward-to http://localhost:3000/webhooks/tyxter
+    npx @tyxter/cli listen prod --events message.received --forward-to http://localhost:3000/webhooks/tyxter
 
-Load `TYXTER_API_KEY` from the sandbox secret store and share one local
-`TYXTER_WEBHOOK_SECRET` between the CLI and receiver through the environment.
-Keep credentials out of command arguments. Adjust the URL to the real local
-route. Run `npx @tyxter/cli doctor --forward-to <url>` in another terminal,
-then trigger step 3's sandbox inbound call and require a verified 2xx at the
-receiver. Reuse the ignored `.tyxter-cli/` directory across commands, or set
-`TYXTER_CLI_STATE_DIR`. No dashboard webhook endpoint or public tunnel is needed
-for this local proof. Source: https://github.com/tyxter/tyxter-cli.
+`listen prod` takes the production key and stops by itself after five minutes.
+Load `TYXTER_API_KEY` from the ignored env file and share one local
+`TYXTER_WEBHOOK_SECRET` between the CLI and the receiver through the
+environment. Keep credentials out of command arguments. Adjust the URL to the
+real local route. Then ask the person to write a new code to the number, and
+require a verified 2xx at the receiver for it. The receiver also gets what other
+customers write in that time, so say so before you start it, and stop it once
+the code arrives. Keep `.tyxter-cli/` ignored by git. Source: https://github.com/tyxter/tyxter-cli.
 
 When the receiver has a human-approved public HTTPS URL, register the minimum
-sandbox subscription through `POST /v1/webhook-endpoints` with the exact SDK
-shape below. Add further published event types only when the application handles
-them:
+subscription through `POST /v1/webhook-endpoints` with the exact SDK shape
+below. Add further published event types only when the application handles them:
 
     const endpoint = await tyxter.webhookEndpoints.create(
       {
         url: approvedPublicHttpsUrl,
-        description: 'Sandbox integration receiver',
+        description: 'Integration receiver',
         subscribed_events: ['message.received'],
       },
       { idempotencyKey: randomUUID() },
@@ -272,19 +260,17 @@ them:
 
 Store the one-time `endpoint.signing_secret` as `TYXTER_WEBHOOK_SECRET` in
 the ignored secret store. Restart the receiver so it validates that both env
-values are present at startup. Trigger a new
-`tyxter.sandbox.inboundMessages.create` call using the complete request shape
-from step 3 and confirm the registered receiver returns 2xx.
+values are present at startup. Ask the person to write once more and confirm the
+registered receiver returns 2xx.
 
-For the tamper proof, capture that genuine sandbox request's raw body and three
-headers only in memory in a test/diagnostic run. Replay them immediately through
-the handler and require 2xx; change one byte of the body while keeping the same
-headers and require 401. Do not commit the capture, secret, or test phone data.
-If no public HTTPS URL has been approved, finish the receiver and focused local
-tests but report endpoint registration as pending; do not invent or publish a
-tunnel.
+For the tamper proof, capture that request's raw body and three headers only in
+memory in a test/diagnostic run. Replay them immediately through the handler and
+require 2xx; change one byte of the body while keeping the same headers and
+require 401. Do not commit the capture, secret, or phone data. If no public
+HTTPS URL has been approved, finish the receiver and focused local tests but
+report endpoint registration as pending; do not invent or publish a tunnel.
 
-## 5. Handle the public contract explicitly
+## 8. Handle the public contract explicitly
 
 - Supply an idempotency key on every SDK write that accepts one. Reuse it only
   for retries of the same logical operation.
@@ -294,33 +280,20 @@ tunnel.
   `traceId`, then apply repository-specific recovery for known codes and
   rethrow unknown ones. Never log credentials, signing secrets, or webhook
   bodies.
-- Keep sandbox and production configuration separate. Do not make behavior
-  depend on guessed IDs or undocumented routes.
+- In automated tests, use `tyxter.withDryRun()` or stub `fetch`: a test must
+  never send a real message. A `tx_sandbox_` key never sends one either, and from
+  January 19, 2027 (12:00 UTC) it only checks requests against production.
 - Run the repository's focused tests, typecheck, and lint for the files changed
   by the integration.
-
-## 6. Promote only as a separate, deliberate action
-
-Do not replace the sandbox key as part of the first-send task. After the human
-confirms the sandbox send and webhook proof, start a new device authorization
-with `environment: "production"`. The approved key must start with
-`tx_live_`.
-
-Before switching a production deployment, use `GET /v1/account`,
-`GET /v1/provider-connections/status`, `GET /v1/phone-numbers`, and
-`GET /v1/templates` to confirm the intended organization/environment, a ready
-WhatsApp connection, an active sender, and any approved template the
-application needs. Register the production webhook endpoint with the
-production key and store its distinct signing secret. Keep the working sandbox
-configuration available for deterministic tests.
 
 ## Completion checklist
 
 - The repository uses its existing package manager and env convention.
 - No real `TYXTER_API_KEY` or `TYXTER_WEBHOOK_SECRET` is committed.
-- A `tx_sandbox_` key produced an accepted first message.
+- The first send was dry-run, then made after the person said yes, and it
+  arrived on their phone. If a step only they can do is still open, the report
+  names it with its link.
 - The receiver uses `verifyWebhookSignature` over the raw body and rejects a
   tampered request.
 - Writes carry retry-stable idempotency keys and errors branch on
   `TyxterApiError.code`.
-- Production remains an explicit human-approved follow-up.

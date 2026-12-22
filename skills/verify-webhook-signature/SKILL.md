@@ -33,8 +33,11 @@ endpoint returns `409 webhook_endpoint_disabled`: repair the receiver and PATCH
 it to `status: active` before making a fresh probe. Do not resend
 `webhook.test`; use this route again when a new rate-limited probe is needed.
 
-Use the CLI listener instead for local/container-forwarded sandbox testing: the
-registered-endpoint probe cannot replace that workflow.
+The probe needs a production key once a sandbox key only checks requests, as every
+one does from January 19, 2027 (12:00 UTC): it then answers `dry_run_unsupported`.
+
+For a receiver on localhost or in a container, use the CLI listener instead: the
+registered-endpoint probe cannot reach it.
 
 ## Workflow
 
