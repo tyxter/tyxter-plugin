@@ -1,7 +1,7 @@
 {
   "name": "tyxter",
   "displayName": "Tyxter",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Trace failed WhatsApp messages, review templates, check usage and test a Tyxter integration.",
   "author": {
     "name": "Tyxter",
@@ -10,7 +10,7 @@
   "homepage": "https://tyxter.com",
   "repository": "https://github.com/tyxter/tyxter-plugin",
   "privacyPolicyUrl": "https://tyxter.com/privacy-policy",
-  "icon": "./icon.png",
+  "icon": "./.claude-plugin/icon.png",
   "license": "MIT",
   "keywords": ["whatsapp", "messaging", "templates", "webhooks", "sandbox"]
 }
