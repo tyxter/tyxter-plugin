@@ -5,7 +5,7 @@ The OpenAI directory build and Claude connect through OAuth at `https://api.tyxt
 The GitHub marketplace install for Codex uses a separate native MCP registration with a
 project URL and an API key from your environment.
 
-The plugin is beta, version `0.4.0`. Its canonical repository is
+The plugin is beta, version `0.4.1`. Its canonical repository is
 [tyxter/tyxter-plugin](https://github.com/tyxter/tyxter-plugin).
 Both host manifests describe the same release and skill tree: `.claude-plugin/plugin.json`
 and `.codex-plugin/plugin.json`. The catalogs `.claude-plugin/marketplace.json` and
@@ -24,7 +24,8 @@ existing host-specific packages. See [support](https://tyxter.com/contact),
 
 ## Claude plugin directory build
 
-Tyxter `0.3.1` is listed in Anthropic's plugin directory. The listing is built from
+Tyxter is listed in Anthropic's plugin directory. The directory follows `main` and publishes a
+new version after it passes their checks. The listing is built from
 [`claude/tyxter`](claude/tyxter/README.md): the eight shared workflows plus `connect-tyxter`,
 which checks the connection, project, effective environment and permissions. That makes nine
 skills in the directory bundle. The GitHub installs below keep the eight shared skills.
@@ -232,8 +233,8 @@ python3 openai/build.py
 Commit and push the reviewed changes, then create and push the matching version tag:
 
 ```bash
-git tag v0.4.0
-git push origin v0.4.0
+git tag v0.4.1
+git push origin v0.4.1
 ```
 
 GitHub provides source archives for the tagged revision, containing both host manifests and

@@ -19,6 +19,26 @@ If the Sandbox consent page says **Checks only**, reads use real production data
 
 A new connection cannot send messages. The test message workflow requires permission, checks the message first and asks for confirmation before it sends to your own phone. Production sends reach real recipients and incur charges. Template drafts and developer guidance need no account access. The SDK and webhook guides explain steps for your own application. This bundle installs no local software or background process.
 
+## What the Tyxter tools can do in your account
+
+Connecting adds Tyxter's account tools. A new connection can read your account, ask Meta to check a number, send feedback to Tyxter and ask for more access. Messaging, projects and phone numbers each need their own permission, which an owner or admin approves in Tyxter.
+
+With the messaging permission, the tools can:
+
+- **Send a WhatsApp message**, or **start or resume a broadcast** to the recipients you choose. In production these reach real people, can cost money and can't be unsent.
+- **Pause or cancel a broadcast.** A cancelled broadcast can't be resumed.
+
+With the projects permission, they can **create a project**.
+
+With the phone numbers permission, they can:
+
+- **Cancel the renewal of a number rented from Tyxter.** This can't be undone. The number is released at the end of the month.
+- **Disconnect a number from Meta.** WhatsApp stops working on it in Tyxter until you connect it again. A rented number stays rented and billed.
+- **Import a number from your own Salvy account, refresh the saved list and register the number with Meta.** Registering a number that is already active can interrupt its messages.
+- **Create a link for connecting a Salvy account.** An owner or admin enters the key in Tyxter, not in chat.
+
+A request for more access changes nothing until an owner or admin approves it.
+
 ## Data and support
 
 The connector sends tool arguments to Tyxter and returns results for the authorized project. These can include recipient and sender details, message content, delivery history, templates and usage. A send can pass the destination and message to the channel provider. The skills use no separate data store. Tyxter applies its [retention policy](https://tyxter.com/docs/data-retention) to account data.
