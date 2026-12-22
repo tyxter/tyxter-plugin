@@ -1,7 +1,7 @@
 {
   "name": "tyxter",
   "displayName": "Tyxter",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Trace failed WhatsApp messages, review templates, check usage and test a Tyxter integration.",
   "author": {
     "name": "Tyxter",
